@@ -82,10 +82,24 @@ function initPage() {
   initSoundToggle();
 
   if (page === "home") {
-    bindSpeak({ playTask: "صِف ما تراه في الصورة بجملة مفيدة تبدأ باسم." });
+    bindSpeak({ playTask: "صِفْ مَا تَرَاهُ فِي الصُّورَةِ بِجُمْلَةٍ مُفِيدَةٍ تَبْدَأُ بِاسْمٍ." });
+
+    // صورة احتياطية إن تعذّر تحميل الصورة الأساسية
+    const photo = document.querySelector(".garden-photo");
+    if (photo) {
+      photo.addEventListener("error", function handler() {
+        const fb = photo.dataset.fallback;
+        if (fb && photo.src !== fb) {
+          photo.src = fb;
+        } else {
+          photo.removeEventListener("error", handler);
+        }
+      });
+    }
+
     // تشغيل تلقائي هادئ بعد أول تفاعل من المستخدم (سياسة المتصفح)
     const auto = () => {
-      Sound.speak("صِف ما تراه في الصورة بجملة مفيدة تبدأ باسم.");
+      Sound.speak("صِفْ مَا تَرَاهُ فِي الصُّورَةِ بِجُمْلَةٍ مُفِيدَةٍ تَبْدَأُ بِاسْمٍ.");
       document.removeEventListener("click", auto);
       document.removeEventListener("touchstart", auto);
     };
@@ -96,19 +110,19 @@ function initPage() {
   if (page === "mubtada") {
     bindSpeak({
       speakMubtada:
-        "المبتدأ هو الاسم الذي تبدأ به الجملة، ويكون مرفوعاً دائماً بالضمة. مثال: الحديقةُ جميلةٌ.",
+        "المُبْتَدَأُ هُوَ الِاسْمُ الَّذِي تَبْدَأُ بِهِ الجُمْلَةُ، وَيَكُونُ مَرْفُوعًا دَائِمًا بِالضَّمَّةِ. مِثَالٌ: الحَدِيقَةُ جَمِيلَةٌ.",
     });
   }
 
   if (page === "khabar") {
     bindSpeak({
       speakKhabar:
-        "أنا الذي أتمم المعنى. وبدوني لا تكتمل الجملة. وأنا مرفوع بالضمة مثل صديقي المبتدأ.",
+        "أَنَا الَّذِي أُتِمُّ المَعْنَى. وَبِدُونِي لَا تَكْتَمِلُ الجُمْلَةُ. وَأَنَا مَرْفُوعٌ بِالضَّمَّةِ مِثْلَ صَدِيقِي المُبْتَدَأِ.",
     });
     // تشغيل تلقائي عند أول تفاعل
     const auto = () => {
       Sound.speak(
-        "أنا الذي أتمم المعنى. وبدوني لا تكتمل الجملة. وأنا مرفوع بالضمة مثل صديقي المبتدأ."
+        "أَنَا الَّذِي أُتِمُّ المَعْنَى. وَبِدُونِي لَا تَكْتَمِلُ الجُمْلَةُ. وَأَنَا مَرْفُوعٌ بِالضَّمَّةِ مِثْلَ صَدِيقِي المُبْتَدَأِ."
       );
       document.removeEventListener("click", auto);
       document.removeEventListener("touchstart", auto);
