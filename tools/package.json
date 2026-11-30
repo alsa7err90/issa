@@ -1,0 +1,12 @@
+{
+  "name": "iftah-alsunduq-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "أدوات توليد الملفات الصوتية العربية لموقع افتح الصندوق",
+  "scripts": {
+    "audio": "node generate-audio.js ../audio"
+  },
+  "dependencies": {
+    "@andresaya/edge-tts": "^1.9.1"
+  }
+}

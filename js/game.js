@@ -4,10 +4,10 @@
    ============================================================ */
 
 const PAIRS = [
-  { word: "العلم", answer: "مفيد" },
-  { word: "السماء", answer: "صافية" },
-  { word: "الكتاب", answer: "نور" },
-  { word: "الطالب", answer: "مجتهد" },
+  { word: "العلم", answer: "مفيد", wordAudio: "audio/word-alilm.mp3", answerAudio: "audio/ans-mufid.mp3" },
+  { word: "السماء", answer: "صافية", wordAudio: "audio/word-alsama.mp3", answerAudio: "audio/ans-safiya.mp3" },
+  { word: "الكتاب", answer: "نور", wordAudio: "audio/word-alkitab.mp3", answerAudio: "audio/ans-noor.mp3" },
+  { word: "الطالب", answer: "مجتهد", wordAudio: "audio/word-altalib.mp3", answerAudio: "audio/ans-mujtahid.mp3" },
 ];
 
 const wordDisplay = document.getElementById("wordDisplay");
@@ -45,7 +45,7 @@ function drawRandom() {
   qrArea.hidden = false;
 
   // نطق الكلمة
-  if (window.Sound) Sound.speak(current.word);
+  if (window.Sound) Sound.play(current.wordAudio, current.word);
 }
 
 function renderQR(text) {
@@ -78,14 +78,14 @@ function renderQR(text) {
 
 drawBtn.addEventListener("click", drawRandom);
 speakWordBtn.addEventListener("click", () => {
-  if (current) Sound.speak(current.word);
+  if (current) Sound.play(current.wordAudio, current.word);
 });
 revealBtn.addEventListener("click", () => {
   if (!current) return;
   answerWord.textContent = current.answer;
   answerHidden.hidden = false;
   revealBtn.hidden = true;
-  Sound.speak(current.answer);
+  Sound.play(current.answerAudio, current.answer);
 });
 
 // سحب أول كلمة تلقائياً بعد أول تفاعل لتسهيل التجربة
