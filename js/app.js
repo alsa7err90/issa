@@ -1,7 +1,7 @@
 /* ============================================================
    app.js — المنطق المشترك بين الصفحات
-   الصوت: يشغّل ملفات MP3 عربية طبيعية (مجلد audio/) ،
-          ومع فشل التحميل يستخدم صوت المتصفح كاحتياط.
+   الصوت: يشغّل ملفات MP3 عربية طبيعية (مجلد audio/).
+          عند فشل تشغيل الملف فقط، يُستخدم صوت المتصفح كاحتياط.
    ============================================================ */
 
 /* ---------- إعدادات الصوت ---------- */
@@ -9,7 +9,8 @@ const Sound = (() => {
   const supported = "speechSynthesis" in window;
   let enabled = true;
   let arabicVoice = null;
-  let current = null; // HTMLAudioElement قيد التشغيل
+  let current = null;    // عنصر الصوت النشط حالياً
+  let playToken = 0;     // يمنع تشغيل أكثر من صوت في وقت واحد
 
   function pickVoice() {
     if (!supported) return;
@@ -27,31 +28,46 @@ const Sound = (() => {
     speechSynthesis.onvoiceschanged = pickVoice;
   }
 
-  /** تشغيل ملف MP3، وعند الفشل نعود لصوت المتصفح */
-  function play(file, fallbackText, opts = {}) {
-    if (!enabled) return;
-    stop();
-    const audio = new Audio(file);
-    current = audio;
-    audio.play().catch(() => {
-      // فشل تشغيل الملف (لم يُحمّل أو منع المتصفح) → صوت المتصفح
-      if (fallbackText) speak(fallbackText, opts);
-    });
-  }
-
-  /** صوت المتصفح (احتياط فقط) */
-  function speak(text, { rate = 0.92, pitch = 1.05 } = {}) {
-    if (!supported || !enabled || !text) return;
-    speechSynthesis.cancel();
+  /** صوت المتصفح (احتياط فقط، لا يُستخدم إلا إذا فشل ملف MP3) */
+  function speakFallback(text, token, opts = {}) {
+    if (!supported || !enabled || !text || token !== playToken) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "ar-SA";
     if (arabicVoice) u.voice = arabicVoice;
-    u.rate = rate;
-    u.pitch = pitch;
+    u.rate = opts.rate || 0.92;
+    u.pitch = opts.pitch || 1.05;
     speechSynthesis.speak(u);
   }
 
+  /**
+   * تشغيل ملف MP3. إن تعذّر تشغيله، تُستخدم النسخة الاحتياطية بصوت المتصفح.
+   * لا يُشغّل أبداً صوتين في الوقت نفسه.
+   */
+  function play(file, fallbackText, opts = {}) {
+    if (!enabled) return;
+    stop(); // إيقاف أي صوت سابق أولاً
+    const token = ++playToken;
+
+    const audio = new Audio(file);
+    audio.preload = "auto";
+    current = audio;
+
+    audio.addEventListener("ended", () => {
+      if (current === audio) current = null;
+    });
+
+    const promise = audio.play();
+    if (promise && promise.catch) {
+      promise.catch(() => {
+        // فشل تحميل/تشغيل الملف → النسخة الاحتياطية فقط
+        if (current === audio) current = null;
+        speakFallback(fallbackText, token, opts);
+      });
+    }
+  }
+
   function stop() {
+    playToken++; // يُبطل أي تشغيل احتياطي قيد الانتظار
     if (current) {
       try { current.pause(); current.currentTime = 0; } catch {}
       current = null;
@@ -64,7 +80,7 @@ const Sound = (() => {
     if (!v) stop();
   }
 
-  return { play, speak, stop, setEnabled, isEnabled: () => enabled, supported };
+  return { play, stop, setEnabled, isEnabled: () => enabled, supported };
 })();
 
 /* ---------- زر كتم الصوت ---------- */
@@ -77,7 +93,8 @@ function initSoundToggle() {
     btn.classList.add("off");
     btn.textContent = "🔇";
   }
-  btn.addEventListener("click", () => {
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
     const next = !Sound.isEnabled();
     Sound.setEnabled(next);
     localStorage.setItem("soundEnabled", next ? "1" : "0");
@@ -90,7 +107,12 @@ function initSoundToggle() {
 function bindAudio(map) {
   Object.entries(map).forEach(([id, cfg]) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener("click", () => Sound.play(cfg.file, cfg.text));
+    if (el) {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation(); // لا تُفعّل أي تشغيل تلقائي للصفحة
+        Sound.play(cfg.file, cfg.text);
+      });
+    }
   });
 }
 
@@ -119,26 +141,15 @@ function initPage() {
         }
       });
     }
-
-    // تشغيل تلقائي بعد أول تفاعل من المستخدم (سياسة المتصفح)
-    const auto = () => {
-      Sound.play(
-        "audio/task.mp3",
-        "صِفْ مَا تَرَاهُ فِي الصُّورَةِ بِجُمْلَةٍ مُفِيدَةٍ تَبْدَأُ بِاسْمٍ."
-      );
-      document.removeEventListener("click", auto);
-      document.removeEventListener("touchstart", auto);
-    };
-    document.addEventListener("click", auto, { once: true });
-    document.addEventListener("touchstart", auto, { once: true });
   }
 
   if (page === "mubtada") {
+    // النص الصوتي = نفس النص المكتوب في الصفحة تماماً
     bindAudio({
       speakMubtada: {
         file: "audio/mubtada.mp3",
         text:
-          "المُبْتَدَأُ هُوَ الِاسْمُ الَّذِي تَبْدَأُ بِهِ الجُمْلَةُ، وَيَكُونُ مَرْفُوعًا دَائِمًا بِالضَّمَّةِ. مِثَالٌ: الحَدِيقَةُ جَمِيلَةٌ.",
+          "مَنْ هُوَ المُبْتَدَأ؟ هُوَ الِاسْمُ الَّذِي تَبْدَأُ بِهِ الجُمْلَةُ الِاسْمِيَّةُ. يَكُونُ دَائِمًا مَرْفُوعًا، وَعَلَامَةُ رَفْعِهِ الضَّمَّةُ. نَضَعُ المُبْتَدَأَ فِي بِدَايَةِ الجُمْلَةِ ثُمَّ نُخْبِرُ عَنْهُ. مِثَالٌ: الحَدِيقَةُ جَمِيلَةٌ. كَلِمَةُ الحَدِيقَةِ هِيَ المُبْتَدَأُ وَهِيَ مَرْفُوعَةٌ بِالضَّمَّةِ.",
       },
     });
   }
@@ -151,17 +162,6 @@ function initPage() {
           "أَنَا الَّذِي أُتِمُّ المَعْنَى. وَبِدُونِي لَا تَكْتَمِلُ الجُمْلَةُ. وَأَنَا مَرْفُوعٌ بِالضَّمَّةِ مِثْلَ صَدِيقِي المُبْتَدَأِ.",
       },
     });
-    // تشغيل تلقائي عند أول تفاعل
-    const auto = () => {
-      Sound.play(
-        "audio/khabar.mp3",
-        "أَنَا الَّذِي أُتِمُّ المَعْنَى. وَبِدُونِي لَا تَكْتَمِلُ الجُمْلَةُ. وَأَنَا مَرْفُوعٌ بِالضَّمَّةِ مِثْلَ صَدِيقِي المُبْتَدَأِ."
-      );
-      document.removeEventListener("click", auto);
-      document.removeEventListener("touchstart", auto);
-    };
-    document.addEventListener("click", auto, { once: true });
-    document.addEventListener("touchstart", auto, { once: true });
   }
 }
 

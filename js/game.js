@@ -1,6 +1,7 @@
 /* ============================================================
    game.js — صفحة اللعبة
-   تعرض كلمة (مبتدأ) عشوائية، وتولّد QR يحتوي نص الخبر الصحيح.
+   عند فتح الصفحة تظهر كلمة (مبتدأ) عشوائية تلقائياً،
+   ويتولّد رمز QR يحتوي نص الخبر الصحيح لهذه الكلمة.
    ============================================================ */
 
 const PAIRS = [
@@ -11,50 +12,31 @@ const PAIRS = [
 ];
 
 const wordDisplay = document.getElementById("wordDisplay");
-const drawBtn = document.getElementById("drawWord");
 const speakWordBtn = document.getElementById("speakWord");
 const qrArea = document.getElementById("qrArea");
 const qrImage = document.getElementById("qrImage");
-const revealBtn = document.getElementById("revealAnswer");
-const answerHidden = document.getElementById("answerHidden");
-const answerWord = document.getElementById("answerWord");
 
 let current = null;
 
-function drawRandom() {
-  // اختيار عشوائي مختلف عن السابق إن أمكن
-  let next;
-  do {
-    next = PAIRS[Math.floor(Math.random() * PAIRS.length)];
-  } while (PAIRS.length > 1 && current && next.word === current.word);
-
-  current = next;
+/** اختيار كلمة عشوائية وعرضها مع توليد رمز QR للخبر الصحيح */
+function showRandomWord() {
+  current = PAIRS[Math.floor(Math.random() * PAIRS.length)];
 
   wordDisplay.textContent = current.word;
   wordDisplay.classList.remove("pop");
   void wordDisplay.offsetWidth; // إعادة تشغيل الأنيميشن
   wordDisplay.classList.add("pop");
 
-  // إخفاء الإجابة السابقة
-  answerHidden.hidden = true;
-  revealBtn.hidden = false;
-
-  // توليد رمز QR يحتوي نص الخبر الصحيح
   renderQR(current.answer);
-
   qrArea.hidden = false;
-
-  // نطق الكلمة
-  if (window.Sound) Sound.play(current.wordAudio, current.word);
 }
 
+/** توليد رمز QR يحتوي نص الخبر الصحيح */
 function renderQR(text) {
-  // نستخدم مكتبة qrcodejs المحلية (js/qrcode.min.js)
   const holder = qrImage.parentElement.querySelector(".qr-canvas-holder");
   if (holder) holder.remove();
 
   if (typeof QRCode !== "undefined") {
-    // qrcodejs ترسم داخل عنصر div
     const box = document.createElement("div");
     box.className = "qr-canvas-holder";
     qrImage.style.display = "none";
@@ -76,19 +58,12 @@ function renderQR(text) {
   }
 }
 
-drawBtn.addEventListener("click", drawRandom);
-speakWordBtn.addEventListener("click", () => {
+speakWordBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
   if (current) Sound.play(current.wordAudio, current.word);
 });
-revealBtn.addEventListener("click", () => {
-  if (!current) return;
-  answerWord.textContent = current.answer;
-  answerHidden.hidden = false;
-  revealBtn.hidden = true;
-  Sound.play(current.answerAudio, current.answer);
-});
 
-// سحب أول كلمة تلقائياً بعد أول تفاعل لتسهيل التجربة
+// ننتظر تحميل الصفحة لضمان جهوزية مكتبة QR
 window.addEventListener("load", () => {
-  drawRandom();
+  showRandomWord();
 });
