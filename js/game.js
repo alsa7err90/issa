@@ -49,11 +49,11 @@ function showWord() {
   if (entry) {
     current = entry;
     wordDisplay.textContent = entry.word;
-    speakWordBtn.hidden = !entry.audio;
+    if (speakWordBtn) speakWordBtn.hidden = !entry.audio;
   } else {
     current = null;
     wordDisplay.textContent = requested || "…";
-    speakWordBtn.hidden = true;
+    if (speakWordBtn) speakWordBtn.hidden = true;
   }
 
   wordDisplay.classList.remove("pop");
@@ -61,9 +61,11 @@ function showWord() {
   wordDisplay.classList.add("pop");
 }
 
-speakWordBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  if (current && current.audio) Sound.play(current.audio, current.word);
-});
+if (speakWordBtn) {
+  speakWordBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (current && current.audio) Sound.play(current.audio, current.word);
+  });
+}
 
 window.addEventListener("load", showWord);
